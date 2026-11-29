@@ -1,0 +1,103 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cyber_defense
+      POSTGRES_USER: cdp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - backup_data:/var/backups/cdp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cdp -d cyber_defense"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    restart: unless-stopped
+    networks:
+      - internal
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://cdp:${POSTGRES_PASSWORD}@db:5432/cyber_defense
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:?Set BOOTSTRAP_TOKEN in .env}
+      ROOT_RECOVERY_TOKEN: ${ROOT_RECOVERY_TOKEN:-}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY in .env}
+      EVIDENCE_ENCRYPTION_KEY: ${EVIDENCE_ENCRYPTION_KEY:?Set EVIDENCE_ENCRYPTION_KEY in .env}
+      CUSTODY_HMAC_KEY: ${CUSTODY_HMAC_KEY:?Set CUSTODY_HMAC_KEY in .env}
+      CHECKPOINT_HMAC_KEY: ${CHECKPOINT_HMAC_KEY:-}
+      EVIDENCE_STORAGE_DIR: /var/lib/cdp/evidence
+      CHECKPOINT_STORAGE_DIR: /var/lib/cdp/checkpoints
+      BACKUP_STORAGE_DIR: /var/lib/cdp/backups
+      EVIDENCE_STORAGE_BACKEND: ${EVIDENCE_STORAGE_BACKEND:-local}
+      S3_WORM_BUCKET: ${S3_WORM_BUCKET:-}
+      S3_WORM_ENDPOINT_URL: ${S3_WORM_ENDPOINT_URL:-}
+      MALWARE_SCAN_ENABLED: ${MALWARE_SCAN_ENABLED:-true}
+      MALWARE_SCAN_PROVIDER: ${MALWARE_SCAN_PROVIDER:-builtin_heuristic}
+      CLAMD_HOST: ${CLAMD_HOST:-}
+      OIDC_ENABLED: ${OIDC_ENABLED:-false}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      SAML_ENABLED: ${SAML_ENABLED:-false}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      LOG_FORMAT: json
+      AUTO_CREATE_DB: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    volumes:
+      - evidence_data:/var/lib/cdp/evidence
+      - checkpoint_data:/var/lib/cdp/checkpoints
+      - backup_data:/var/lib/cdp/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    restart: unless-stopped
+    networks:
+      - internal
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    restart: unless-stopped
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  evidence_data:
+  checkpoint_data:
+  backup_data:

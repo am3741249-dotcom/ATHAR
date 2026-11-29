@@ -1,0 +1,20 @@
+# Cyber Defense Platform — Social Media Threat Intelligence & Investigation (SMTII)
+
+**Version:** `1.0.0-rc1` (Production Candidate)
+
+An evidence-driven, legally governed, human-reviewed social media threat intelligence and digital investigation platform built with **FastAPI**, **SQLAlchemy 2**, **Alembic**, **PostgreSQL / SQLite**, and **React 19 + TypeScript (Arabic RTL & English LTR)**.
+
+## Key Capabilities
+
+- **Exclusive Root Owner & Enterprise Authentication:** One-time bootstrap protected by partial unique DB index `uq_exclusive_root_owner`, out-of-band Root Owner recovery, scrypt password hashing, short-lived JWTs with session tracking (`jti` + `session_version`), refresh-token rotation with family reuse detection, brute-force lockout & sliding-window throttling, privileged reauthentication, mandatory TOTP MFA with AES-GCM encrypted secrets, 10 salted SHA-256 single-use recovery codes, admin MFA reset with separation of duties, WebAuthn/FIDO2 credential registration, and configurable OIDC/SAML SSO (hard-blocked from ever granting `ROOT_OWNER`).
+- **Institutional RBAC & Case Governance:** All 9 institutional roles (`ROOT_OWNER`, `SECURITY_DIRECTOR`, `CASE_MANAGER`, `INVESTIGATOR`, `EVIDENCE_OFFICER`, `LEGAL_REVIEWER`, `PLATFORM_REPORT_OFFICER`, `AUDITOR`, `READ_ONLY`), granular per-user permission overrides, strict backend tenant & case-level isolation, 10-state case lifecycle, case assignment, transfer, linking, internal notes, history, and supervisor-approved closure with separation of duties.
+- **Digital Forensics & Chain of Custody:** MIME + magic-byte signature validation, upload limits, malware pre-scanning (ClamAV `clamd`, HTTP AV gateway, or built-in EICAR/executable/PDF-active-script scanner), AES-256-GCM encryption at rest, original-byte SHA-256, WORM S3 Object Lock adapter (with explicit `worm_immutable: false` honesty flag on local storage), all 10 custody event types, HMAC-SHA-256 hash-chained custody log, externally signed head checkpoints detecting tail deletion, and canonical export manifests.
+- **Contextual Arabic & English Threat Intelligence Engine:** All 11 classifications with Arabic orthographic normalization, MSA + Yemeni + regional dialects + mixed Arabic-English support, contextual factors (immediacy, target specificity, repetition), lawful criticism/journalism/satire protection, human review with separation of duties, disagreement & FP/FN metrics, and synthetic benchmarking. Never infers real identity or criminal guilt.
+- **Modular Platform Reporting & Lawful Legal Escalation:** Adapters for Meta, Facebook, Instagram, X, TikTok, and YouTube (official API mode when authorized tokens are configured; structured manual submission packages otherwise), full state machine, no-response SLA monitoring, legal preservation/disclosure/court-order/law-enforcement/international-cooperation request tracking, retention deadline tracking, and configurable follow-up intervals.
+- **Evidence-Based Intelligence Correlation:** Auto-detected and investigator-documented cross-case public indicator correlations with mandatory human review (separation of duties) and explicit `identity_conclusion: false` guardrail.
+- **Complete 23-Page Bilingual Frontend:** Full Arabic (RTL) and English (LTR) React + TypeScript interface covering every investigation, forensics, reporting, legal, correlation, timeline, security, and administration workflow with live database metrics, search, pagination, and secure action confirmations.
+- **Canonical Reports & Production Ops:** JSON, HTML, and PDF exports with canonical SHA-256 integrity hash and independent payload verification endpoint; hardened Dockerfiles, Docker Compose, Nginx security headers, PostgreSQL backup/restore scripts, Prometheus `/metrics`, structured JSON logs, and GitHub Actions CI/CD.
+
+## Quick Start
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/API_REFERENCE.md](docs/API_REFERENCE.md), [docs/VERIFICATION.md](docs/VERIFICATION.md), and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).

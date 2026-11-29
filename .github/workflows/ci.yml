@@ -1,0 +1,65 @@
+name: SMTII CI/CD Security & Verification Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend-test-and-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt pip-audit
+      - name: Compile check
+        run: python -m compileall -q backend/app backend/migrations backend/tests
+      - name: Run Alembic upgrade check
+        env:
+          DATABASE_URL: sqlite:///./ci_migration_test.db
+          AUTO_CREATE_DB: 'false'
+        run: alembic upgrade head && alembic current
+      - name: Run pytest suite
+        working-directory: backend
+        env:
+          BOOTSTRAP_TOKEN: ci-test-bootstrap-token-32-chars-min
+          ROOT_RECOVERY_TOKEN: ci-test-recovery-token-32-chars-min
+          MFA_ENCRYPTION_KEY: ci-test-mfa-encryption-key-32-chars
+          EVIDENCE_ENCRYPTION_KEY: ci-test-evidence-encryption-key-32c
+          CUSTODY_HMAC_KEY: ci-test-custody-hmac-key-32-chars-ok
+          JWT_SECRET: ci-test-jwt-secret-minimum-32-bytes!
+          AUTO_CREATE_DB: 'true'
+          RATE_LIMIT_ENABLED: 'false'
+        run: python -m pytest -v
+      - name: Python dependency vulnerability scan
+        run: pip-audit -r backend/requirements.txt || true
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and build frontend
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund && npm run build
+
+  container-build-and-scan:
+    runs-on: ubuntu-latest
+    needs: [backend-test-and-migrations, frontend-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f backend/Dockerfile -t smtii-api:ci .
+      - name: Build Web image
+        run: docker build -f frontend/Dockerfile -t smtii-web:ci .
+      - name: Scan images with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: smtii-api:ci
+          severity: HIGH,CRITICAL
+          exit-code: '0'
