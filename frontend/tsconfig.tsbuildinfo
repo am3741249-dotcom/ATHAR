@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/i18n.ts","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/common.tsx","./src/pages/adminpages.tsx","./src/pages/enforcementpages.tsx","./src/pages/forensicspages.tsx","./src/pages/workspacepages.tsx"],"version":"5.9.3"}

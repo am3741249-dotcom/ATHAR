@@ -1,9 +1,31 @@
+# Python
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Local databases and uploaded/private data
+*.db
+*.sqlite
+*.sqlite3
+backend/storage_uploads/
+storage_uploads/
+
+# Frontend dependencies/build output
 node_modules/
 dist/
-.env
-*.db
-private_evidence/
-.pytest_cache/
+*.tsbuildinfo
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
