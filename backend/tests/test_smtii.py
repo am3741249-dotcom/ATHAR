@@ -6,6 +6,7 @@ from app.main import app
 from app.db import Base, engine
 from app.security import totp_counter
 import app.services as services
+from app import config
 
 @pytest.fixture()
 def client(tmp_path):
@@ -21,7 +22,7 @@ def auth(token: str):
 
 def bootstrap_and_mfa(client: TestClient):
     r = client.post('/api/v1/auth/bootstrap-root', json={
-        'bootstrap_token': 'test-bootstrap-token-long', 'username': 'rootadmin',
+        'bootstrap_token': config.BOOTSTRAP_TOKEN, 'username': 'rootadmin',
         'password': 'Correct-Horse-Battery-2026!'
     })
     assert r.status_code == 200, r.text
@@ -47,7 +48,7 @@ def bootstrap_and_mfa(client: TestClient):
 def test_root_owner_exclusive_bootstrap_and_mfa(client):
     token = bootstrap_and_mfa(client)
     second = client.post('/api/v1/auth/bootstrap-root', json={
-        'bootstrap_token': 'test-bootstrap-token-long', 'username': 'anotherroot',
+        'bootstrap_token': config.BOOTSTRAP_TOKEN, 'username': 'anotherroot',
         'password': 'Another-Strong-Password-2026!'
     })
     assert second.status_code == 409
@@ -357,7 +358,7 @@ def test_official_registry_impersonation_assessment_is_not_identity_attribution(
 
 def test_privileged_actions_require_mfa_and_root_role_is_not_assignable(client):
     created = client.post('/api/v1/auth/bootstrap-root', json={
-        'bootstrap_token': 'test-bootstrap-token-long',
+        'bootstrap_token': config.BOOTSTRAP_TOKEN,
         'username': 'root_pre_mfa',
         'password': 'Correct-Horse-Battery-2026!'
     })
