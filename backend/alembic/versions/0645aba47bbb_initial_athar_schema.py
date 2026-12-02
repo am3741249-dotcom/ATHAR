@@ -201,7 +201,7 @@ def upgrade() -> None:
     sa.Column('is_published', sa.Boolean(), nullable=False),
     sa.Column('is_demo', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
-    sa.CheckConstraint("is_published = 0 OR (verification_status = 'verified' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)", name='ck_ref_plan_publish_requires_verified'),
+    sa.CheckConstraint("NOT is_published OR (verification_status = 'verified' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)", name='ck_ref_plan_publish_requires_verified'),
     sa.CheckConstraint("plan_scope = 'standard_benchmark' OR university_id IS NOT NULL", name='ck_ref_plan_univ_required'),
     sa.CheckConstraint("plan_scope IN ('university_specific', 'standard_benchmark')", name='ck_ref_plan_scope'),
     sa.CheckConstraint("verification_status IN ('draft', 'under_review', 'verified', 'rejected', 'archived')", name='ck_ref_plan_verif_status'),

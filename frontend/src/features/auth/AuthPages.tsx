@@ -17,7 +17,7 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const u = await login(email, password);
+      const u = await login(email.trim(), password);
       navigate(u.role === 'admin' ? '/admin' : '/plans');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'تعذر تسجيل الدخول.');
@@ -39,8 +39,9 @@ export function LoginPage() {
       )}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm text-slate-300 mb-1">البريد الإلكتروني</label>
+          <label htmlFor="login-email" className="block text-sm text-slate-300 mb-1">البريد الإلكتروني</label>
           <input
+            id="login-email"
             type="email"
             required
             value={email}
@@ -50,8 +51,9 @@ export function LoginPage() {
           />
         </div>
         <div>
-          <label className="block text-sm text-slate-300 mb-1">كلمة المرور</label>
+          <label htmlFor="login-password" className="block text-sm text-slate-300 mb-1">كلمة المرور</label>
           <input
+            id="login-password"
             type="password"
             required
             value={password}
@@ -91,8 +93,10 @@ export function RegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await registerStudent({ email, password, full_name: fullName });
-      await login(email, password);
+      const normalizedEmail = email.trim();
+      const normalizedName = fullName.trim();
+      await registerStudent({ email: normalizedEmail, password, full_name: normalizedName });
+      await login(normalizedEmail, password);
       navigate('/plans');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'تعذر إنشاء الحساب.');
@@ -114,8 +118,9 @@ export function RegisterPage() {
       )}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm text-slate-300 mb-1">الاسم الكامل</label>
+          <label htmlFor="register-full-name" className="block text-sm text-slate-300 mb-1">الاسم الكامل</label>
           <input
+            id="register-full-name"
             type="text"
             required
             minLength={2}
@@ -125,8 +130,9 @@ export function RegisterPage() {
           />
         </div>
         <div>
-          <label className="block text-sm text-slate-300 mb-1">البريد الإلكتروني</label>
+          <label htmlFor="register-email" className="block text-sm text-slate-300 mb-1">البريد الإلكتروني</label>
           <input
+            id="register-email"
             type="email"
             required
             value={email}
@@ -135,8 +141,9 @@ export function RegisterPage() {
           />
         </div>
         <div>
-          <label className="block text-sm text-slate-300 mb-1">كلمة المرور (8 أحرف على الأقل)</label>
+          <label htmlFor="register-password" className="block text-sm text-slate-300 mb-1">كلمة المرور (8 أحرف على الأقل)</label>
           <input
+            id="register-password"
             type="password"
             required
             minLength={8}

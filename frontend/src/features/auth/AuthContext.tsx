@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiFetch, getCsrfToken, setAuthTokens } from '../../shared/api/client';
+import { apiFetch, buildApiUrl, getCsrfToken, setAuthTokens } from '../../shared/api/client';
 
 export interface UserProfile {
   university_id: string | null;
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       try {
-        const res = await fetch('/api/v1/auth/refresh', {
+        const res = await fetch(buildApiUrl('/auth/refresh'), {
           method: 'POST',
           credentials: 'include',
           headers: { 'X-CSRF-Token': csrf },

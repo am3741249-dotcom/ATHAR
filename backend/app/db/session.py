@@ -4,7 +4,7 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core.config import settings
+from app.core.config import build_async_db_url_and_connect_args, settings
 
 
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
@@ -13,15 +13,35 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
     cursor.close()
 
 
-def create_engine_and_sessionmaker(database_url: str):
-    is_sqlite = database_url.startswith("sqlite")
-    kwargs = {}
+def build_async_engine_kwargs(
+    database_url: str,
+    *,
+    database_ssl: bool | None = None,
+) -> tuple[str, dict[str, object]]:
+    """Return normalized async DB URL and engine kwargs tailored to SQLite or PostgreSQL."""
+    clean_url, connect_args = build_async_db_url_and_connect_args(
+        database_url,
+        database_ssl=database_ssl,
+    )
+    is_sqlite = clean_url.startswith("sqlite")
+    kwargs: dict[str, object] = {}
+    if connect_args:
+        kwargs["connect_args"] = connect_args
     if is_sqlite:
-        kwargs["connect_args"] = {"check_same_thread": False}
         kwargs["poolclass"] = NullPool
+    else:
+        kwargs["pool_pre_ping"] = True
+    return clean_url, kwargs
 
-    engine = create_async_engine(database_url, echo=False, future=True, **kwargs)
-    if is_sqlite:
+
+def create_engine_and_sessionmaker(
+    database_url: str,
+    *,
+    database_ssl: bool | None = None,
+):
+    clean_url, kwargs = build_async_engine_kwargs(database_url, database_ssl=database_ssl)
+    engine = create_async_engine(clean_url, echo=False, future=True, **kwargs)
+    if clean_url.startswith("sqlite"):
         event.listen(engine.sync_engine, "connect", _enable_sqlite_foreign_keys)
 
     session_maker = async_sessionmaker(
@@ -33,7 +53,10 @@ def create_engine_and_sessionmaker(database_url: str):
     return engine, session_maker
 
 
-engine, AsyncSessionLocal = create_engine_and_sessionmaker(settings.database_url)
+engine, AsyncSessionLocal = create_engine_and_sessionmaker(
+    settings.database_url,
+    database_ssl=settings.database_ssl,
+)
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

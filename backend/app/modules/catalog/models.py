@@ -85,7 +85,7 @@ class ReferencePlan(Base):
             name="ck_ref_plan_source_required",
         ),
         CheckConstraint(
-            "is_published = 0 OR (verification_status = 'verified' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)",
+            "NOT is_published OR (verification_status = 'verified' AND reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL)",
             name="ck_ref_plan_publish_requires_verified",
         ),
         Index("idx_ref_plans_major_pub", "major_id", "is_published", "verification_status"),

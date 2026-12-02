@@ -55,7 +55,7 @@ def _set_auth_cookies(response: Response, refresh_raw: str, csrf_token: str) -> 
         value=refresh_raw,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path=f"{settings.api_v1_prefix}/auth",
         max_age=max_age,
     )
@@ -64,15 +64,25 @@ def _set_auth_cookies(response: Response, refresh_raw: str, csrf_token: str) -> 
         value=csrf_token,
         httponly=False,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path="/",
         max_age=max_age,
     )
 
 
 def _clear_auth_cookies(response: Response) -> None:
-    response.delete_cookie(key="athar_refresh_token", path=f"{settings.api_v1_prefix}/auth")
-    response.delete_cookie(key="athar_csrf_token", path="/")
+    response.delete_cookie(
+        key="athar_refresh_token",
+        path=f"{settings.api_v1_prefix}/auth",
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+    )
+    response.delete_cookie(
+        key="athar_csrf_token",
+        path="/",
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+    )
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)

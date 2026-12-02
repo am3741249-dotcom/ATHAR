@@ -27,6 +27,17 @@ export function getCsrfToken(): string | null {
   return inMemoryCsrfToken || readCookie('athar_csrf_token');
 }
 
+export function getApiBaseUrl(override?: string): string {
+  const raw = (override ?? import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  if (!raw) return '/api/v1';
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+}
+
+export function buildApiUrl(path: string, baseUrlOverride?: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${getApiBaseUrl(baseUrlOverride)}${normalizedPath}`;
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
@@ -49,24 +60,37 @@ export async function apiFetch<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`/api/v1${path}`, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildApiUrl(path), {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'تعذر الاتصال بالخادم الخلفي. تأكد من تشغيل خدمة Backend وإعداد عنوان API وCORS بشكل صحيح.',
+    );
+  }
 
   if (res.status === 401 && !options.skipAuthRetry && !path.startsWith('/auth/')) {
     const csrf = getCsrfToken();
     if (csrf) {
-      const refreshRes = await fetch('/api/v1/auth/refresh', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-CSRF-Token': csrf },
-      });
-      if (refreshRes.ok) {
-        const refreshed = await refreshRes.json();
-        setAuthTokens(refreshed.access_token, refreshed.csrf_token);
-        return apiFetch<T>(path, { ...options, skipAuthRetry: true });
+      try {
+        const refreshRes = await fetch(buildApiUrl('/auth/refresh'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-CSRF-Token': csrf },
+        });
+        if (refreshRes.ok) {
+          const refreshed = await refreshRes.json();
+          setAuthTokens(refreshed.access_token, refreshed.csrf_token);
+          return apiFetch<T>(path, { ...options, skipAuthRetry: true });
+        }
+      } catch {
+        // ignore network errors during refresh retry
       }
     }
   }
@@ -79,6 +103,9 @@ export async function apiFetch<T>(
       if (errBody?.error) {
         code = errBody.error.code || code;
         message = errBody.error.message_ar || message;
+      } else if (res.status === 422 && Array.isArray(errBody?.detail)) {
+        code = 'VALIDATION_ERROR';
+        message = 'البيانات المدخلة غير صالحة. تأكد من صحة البريد الإلكتروني وأن كلمة المرور لا تقل عن 8 أحرف.';
       }
     } catch {
       // ignore non-json
@@ -89,5 +116,14 @@ export async function apiFetch<T>(
   if (res.status === 204) {
     return undefined as T;
   }
-  return res.json() as Promise<T>;
+
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiClientError(
+      res.status,
+      'INVALID_API_RESPONSE',
+      'أعاد الخادم استجابة غير صالحة (ليست JSON). تحقق من نشر الخادم الخلفي وضبط متغير VITE_API_BASE_URL.',
+    );
+  }
 }
