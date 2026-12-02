@@ -27,6 +27,18 @@ describe('ATHAR MVP Frontend Shell & Routes', () => {
     expect(screen.getByText(/استعرض تخصص تقنية المعلومات/i)).toBeInTheDocument();
   });
 
+  it('redirects /index.html (with or without query params) to landing page', () => {
+    renderWithRouter('/index.html?utm_source=chatgpt.com');
+    expect(screen.getByText(/اكتشف أثر خطتك الجامعية/i)).toBeInTheDocument();
+    expect(screen.getByText(/استعرض تخصص تقنية المعلومات/i)).toBeInTheDocument();
+  });
+
+  it('renders a localized not found page for unknown routes', () => {
+    renderWithRouter('/unknown-page');
+    expect(screen.getByRole('heading', { name: /الصفحة غير موجودة/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /العودة إلى الرئيسية/i })).toHaveAttribute('href', '/');
+  });
+
   it('renders student login and registration routes', () => {
     renderWithRouter('/login');
     expect(screen.getByRole('heading', { name: /تسجيل الدخول/i })).toBeInTheDocument();

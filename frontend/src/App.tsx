@@ -92,11 +92,29 @@ function RequireRole({ role, children }: { role: 'student' | 'admin'; children: 
   return <>{children}</>;
 }
 
+function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-lg rounded-2xl border border-athar-gold/30 bg-athar-navy/75 p-8 text-center space-y-4">
+      <h1 className="text-2xl font-bold text-white">الصفحة غير موجودة</h1>
+      <p className="text-sm text-slate-300">
+        تعذر العثور على المسار المطلوب. يمكنك العودة إلى الصفحة الرئيسية لمتابعة استخدام المنصة.
+      </p>
+      <Link
+        to="/"
+        className="inline-block rounded-xl bg-athar-gold px-5 py-2.5 text-sm font-bold text-athar-black hover:bg-athar-goldSoft"
+      >
+        العودة إلى الرئيسية
+      </Link>
+    </div>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/majors" element={<Navigate to="/majors/information-technology" replace />} />
@@ -136,6 +154,7 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
