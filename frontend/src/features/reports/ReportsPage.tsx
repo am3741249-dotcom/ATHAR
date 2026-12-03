@@ -73,7 +73,7 @@ export function ReportsListPage() {
       {(!data || data.length === 0) ? (
         <div className="rounded-xl border border-slate-800 bg-athar-navy/40 p-6 text-sm text-athar-slate">
           لا توجد تقارير محفوظة بعد.{' '}
-          <Link to="/plans" className="text-athar-gold underline">
+          <Link to="/study-plan" className="text-athar-gold underline">
             ارفع خطتك الدراسية للبدء
           </Link>
         </div>

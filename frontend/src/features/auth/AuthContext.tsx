@@ -52,6 +52,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const data = await res.json();
           setAuthTokens(data.access_token, data.csrf_token);
           if (mounted) setUser(data.user);
+        } else {
+          setAuthTokens(null, null);
         }
       } catch {
         // stay logged out

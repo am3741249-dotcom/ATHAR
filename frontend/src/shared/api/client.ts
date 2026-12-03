@@ -6,12 +6,37 @@ export interface ApiErrorShape {
   };
 }
 
+const CSRF_SESSION_KEY = 'athar_csrf_token';
+
 let inMemoryAccessToken: string | null = null;
 let inMemoryCsrfToken: string | null = null;
+
+function writeSessionCsrf(csrfToken: string | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (csrfToken) {
+      window.sessionStorage.setItem(CSRF_SESSION_KEY, csrfToken);
+    } else {
+      window.sessionStorage.removeItem(CSRF_SESSION_KEY);
+    }
+  } catch {
+    // ignore storage access errors in restricted environments
+  }
+}
+
+function readSessionCsrf(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    return window.sessionStorage.getItem(CSRF_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export function setAuthTokens(accessToken: string | null, csrfToken: string | null) {
   inMemoryAccessToken = accessToken;
   inMemoryCsrfToken = csrfToken;
+  writeSessionCsrf(csrfToken);
 }
 
 export function getAccessToken(): string | null {
@@ -24,7 +49,7 @@ function readCookie(name: string): string | null {
 }
 
 export function getCsrfToken(): string | null {
-  return inMemoryCsrfToken || readCookie('athar_csrf_token');
+  return inMemoryCsrfToken || readCookie('athar_csrf_token') || readSessionCsrf();
 }
 
 export function getApiBaseUrl(override?: string): string {

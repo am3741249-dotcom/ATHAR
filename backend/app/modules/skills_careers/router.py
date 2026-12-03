@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,8 +11,10 @@ from app.db.session import get_db
 from app.modules.skills_careers.models import (
     CareerPath,
     CareerPathSkill,
+    LearningResource,
     PracticalRubricCriterion,
     Skill,
+    SkillResource,
 )
 
 router = APIRouter(tags=["skills-and-careers"])
@@ -162,4 +164,68 @@ async def list_skills(db: AsyncSession = Depends(get_db)):
             "rubrics": rubric_by_skill.get(s.id, []),
         }
         for s in skills
+    ]
+
+
+@router.get("/learning-resources")
+async def list_learning_resources(
+    skill_id: uuid.UUID | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    links_stmt = select(SkillResource)
+    if skill_id is not None:
+        links_stmt = links_stmt.where(SkillResource.skill_id == skill_id)
+    links = (await db.execute(links_stmt)).scalars().all()
+
+    resource_meta: dict[uuid.UUID, dict[str, object]] = {}
+    for link in links:
+        meta = resource_meta.setdefault(
+            link.learning_resource_id,
+            {"skill_ids": [], "addresses_theoretical": False, "addresses_practical": False},
+        )
+        skill_ids = meta["skill_ids"]
+        if isinstance(skill_ids, list) and link.skill_id not in skill_ids:
+            skill_ids.append(link.skill_id)
+        if link.addresses_theoretical:
+            meta["addresses_theoretical"] = True
+        if link.addresses_practical:
+            meta["addresses_practical"] = True
+
+    if skill_id is not None:
+        if not resource_meta:
+            return []
+        res_stmt = (
+            select(LearningResource)
+            .where(
+                LearningResource.is_active.is_(True),
+                LearningResource.id.in_(list(resource_meta.keys())),
+            )
+            .order_by(LearningResource.title_ar)
+        )
+    else:
+        res_stmt = (
+            select(LearningResource)
+            .where(LearningResource.is_active.is_(True))
+            .order_by(LearningResource.title_ar)
+        )
+
+    resources = (await db.execute(res_stmt)).scalars().all()
+    return [
+        {
+            "id": r.id,
+            "title_ar": r.title_ar,
+            "url": r.url,
+            "provider": r.provider,
+            "resource_type": r.resource_type,
+            "language": r.language,
+            "is_free": r.is_free,
+            "skill_ids": resource_meta.get(r.id, {}).get("skill_ids", []),
+            "addresses_theoretical": bool(
+                resource_meta.get(r.id, {}).get("addresses_theoretical", False)
+            ),
+            "addresses_practical": bool(
+                resource_meta.get(r.id, {}).get("addresses_practical", False)
+            ),
+        }
+        for r in resources
     ]

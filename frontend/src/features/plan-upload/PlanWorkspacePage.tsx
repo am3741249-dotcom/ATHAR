@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, FileUp, Plus, Trash2, AlertCircle, Play } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError, apiFetch } from '../../shared/api/client';
 
 interface MajorItem {
@@ -62,6 +62,8 @@ interface EditableRow {
 export function PlanWorkspacePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedMajorId = searchParams.get('major') || '';
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [majorId, setMajorId] = useState('');
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
@@ -92,8 +94,13 @@ export function PlanWorkspacePage() {
   });
 
   useEffect(() => {
-    if (majors?.length && !majorId) setMajorId(majors[0].id);
-  }, [majors, majorId]);
+    if (!majors?.length || majorId) return;
+    if (requestedMajorId && majors.some((m) => m.id === requestedMajorId)) {
+      setMajorId(requestedMajorId);
+    } else {
+      setMajorId(majors[0].id);
+    }
+  }, [majors, majorId, requestedMajorId]);
 
   useEffect(() => {
     if (refPlans?.length && !refPlanId) setRefPlanId(refPlans[0].id);
@@ -208,11 +215,26 @@ export function PlanWorkspacePage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-athar-gold/30 bg-athar-navy/80 p-6">
-        <h1 className="flex items-center gap-2 text-xl font-bold text-athar-gold mb-4">
-          <FileUp className="h-5 w-5" />
-          رفع الخطة الدراسية (PDF نصي)
-        </h1>
+      <section className="rounded-2xl border border-athar-gold/30 bg-athar-navy/80 p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="flex items-center gap-2 text-xl font-bold text-athar-gold">
+              <FileUp className="h-5 w-5" />
+              <span>خدمة تحليل الخطة الدراسية (PDF نصي)</span>
+            </h1>
+            <p className="mt-1 text-xs md:text-sm text-slate-300">
+              ارفع ملف خطتك الدراسية بصيغة PDF نصي لاستخراج المقررات ومراجعتها واعتمادها، ثم مقارنتها بالخطة المرجعية لتحديد الفجوات المهارية.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[11px]">
+            <span className="rounded-lg border border-cyan-500/30 bg-cyan-950/40 px-2.5 py-1 text-cyan-200">
+              الصيغة المدعومة: PDF نصي (.pdf)
+            </span>
+            <span className="rounded-lg border border-athar-gold/30 bg-athar-black/60 px-2.5 py-1 text-athar-goldSoft">
+              الحد الأقصى: 10MB • 40 صفحة
+            </span>
+          </div>
+        </div>
         {errorMsg && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-950/50 p-3 text-sm text-red-200">
             <AlertCircle className="h-4 w-4 shrink-0" />

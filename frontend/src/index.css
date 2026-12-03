@@ -13,3 +13,125 @@
     color: #f1f5f9;
   }
 }
+
+@keyframes cyberScan {
+  0%,
+  100% {
+    transform: translateY(-28%);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateY(125%);
+    opacity: 0.85;
+  }
+}
+
+@keyframes cyberFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cyberPulseRing {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes cyberSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cyberSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes cyberStream {
+  0% {
+    transform: translateY(-25%);
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(25%);
+    opacity: 0.15;
+  }
+}
+
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.cyber-glass {
+  background: linear-gradient(145deg, rgba(11, 19, 36, 0.86), rgba(3, 7, 18, 0.92));
+  backdrop-filter: blur(14px);
+}
+
+.cyber-scanline {
+  animation: cyberScan 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cyber-float {
+  animation: cyberFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cyber-pulse-ring {
+  animation: cyberPulseRing 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cyber-orbit-slow {
+  transform-origin: center;
+  animation: cyberSpin 26s linear infinite;
+  will-change: transform;
+}
+
+.cyber-orbit-reverse {
+  transform-origin: center;
+  animation: cyberSpinReverse 18s linear infinite;
+  will-change: transform;
+}
+
+.cyber-stream {
+  animation: cyberStream 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-scanline,
+  .cyber-float,
+  .cyber-pulse-ring,
+  .cyber-orbit-slow,
+  .cyber-orbit-reverse,
+  .cyber-stream {
+    animation: none !important;
+    transition: none !important;
+  }
+}
