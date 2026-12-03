@@ -124,6 +124,17 @@ async def get_major_detail(slug: str, db: AsyncSession = Depends(get_db)):
         await db.execute(select(Major).where(Major.slug == slug, Major.is_active.is_(True)))
     ).scalar_one_or_none()
     if not major:
+        try:
+            major_uuid = uuid.UUID(slug)
+        except ValueError:
+            major_uuid = None
+        if major_uuid is not None:
+            major = (
+                await db.execute(
+                    select(Major).where(Major.id == major_uuid, Major.is_active.is_(True))
+                )
+            ).scalar_one_or_none()
+    if not major:
         raise AtharError(
             status_code=status.HTTP_404_NOT_FOUND,
             code="MAJOR_NOT_FOUND",

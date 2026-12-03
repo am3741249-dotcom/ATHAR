@@ -6,6 +6,45 @@ import { CybersecurityMajorPage } from './CybersecurityMajorPage';
 import { MajorPage } from './MajorPage';
 import { MajorsPage } from './MajorsPage';
 
+const FOUR_MAJORS = [
+  {
+    id: 'm-it',
+    slug: 'information-technology',
+    name_ar: 'تقنية المعلومات',
+    name_en: 'Information Technology',
+    description_ar: 'تخصص يجمع بين البرمجة والشبكات وقواعد البيانات.',
+    is_demo: true,
+    is_active: true,
+  },
+  {
+    id: 'm-cs',
+    slug: 'computer-science',
+    name_ar: 'علوم الحاسوب',
+    name_en: 'Computer Science',
+    description_ar: 'تخصص يركّز على الخوارزميات وهياكل البيانات وأنظمة التشغيل.',
+    is_demo: false,
+    is_active: true,
+  },
+  {
+    id: 'm-ba',
+    slug: 'business-administration',
+    name_ar: 'إدارة الأعمال',
+    name_en: 'Business Administration',
+    description_ar: 'تخصص الإدارة الاستراتيجية وتحليل الأعمال والمالية.',
+    is_demo: false,
+    is_active: true,
+  },
+  {
+    id: 'm-ai',
+    slug: 'artificial-intelligence',
+    name_ar: 'الذكاء الاصطناعي',
+    name_en: 'Artificial Intelligence',
+    description_ar: 'تخصص تعلم الآلة والشبكات العصبية ومعالجة اللغات.',
+    is_demo: false,
+    is_active: true,
+  },
+];
+
 function renderWithQuery(ui: React.ReactElement, initialEntries = ['/']) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -22,20 +61,38 @@ describe('Majors, Dynamic MajorPage & Cybersecurity Portal', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders live majors and marks only system-available cybersecurity tracks as active links', async () => {
+  it('displays all four majors, honest curriculum status, search/filtering, and cybersecurity portal tracks', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith('/majors')) {
+        return new Response(JSON.stringify(FOUR_MAJORS), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/reference-plans')) {
         return new Response(
           JSON.stringify([
             {
-              id: 'm1',
-              slug: 'information-technology',
-              name_ar: 'تقنية المعلومات',
-              name_en: 'Information Technology',
-              description_ar: 'تخصص يجمع بين البرمجة والشبكات وأمن المعلومات.',
+              id: 'rp-it',
+              major_id: 'm-it',
+              university_id: 'u1',
+              plan_scope: 'university_specific',
+              university_name_display: 'جامعة تجريبية',
+              title_ar: 'خطة تقنية المعلومات التجريبية',
+              version: 'DEMO-1',
+              total_credits: 24,
+              mandatory_credits_required: 18,
+              elective_credits_required: 6,
+              source_title: 'نموذج',
+              source_url: null,
+              source_document_ref: 'demo://1',
+              academic_year: '2025-2026',
+              collected_at: '2026-01-15',
+              verification_status: 'verified',
+              reviewed_at: '2026-01-15T00:00:00Z',
+              is_published: true,
               is_demo: true,
-              is_active: true,
             },
           ]),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -69,14 +126,51 @@ describe('Majors, Dynamic MajorPage & Cybersecurity Portal', () => {
 
     renderWithQuery(<MajorsPage />);
 
-    await waitFor(() => {
-      expect(screen.getByText('تقنية المعلومات')).toBeInTheDocument();
-    });
+    // All 4 academic majors render
+    expect(await screen.findByRole('heading', { name: 'تقنية المعلومات' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'علوم الحاسوب' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'إدارة الأعمال' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الذكاء الاصطناعي' })).toBeInTheDocument();
 
-    const majorLink = screen.getByRole('link', { name: /استعراض الخطة والمسارات/i });
-    expect(majorLink).toHaveAttribute('href', '/majors/information-technology');
+    // Links point to the 4 dedicated routes
+    expect(screen.getByRole('link', { name: /تقنية المعلومات/i })).toHaveAttribute(
+      'href',
+      '/majors/information-technology',
+    );
+    expect(screen.getByRole('link', { name: /علوم الحاسوب/i })).toHaveAttribute(
+      'href',
+      '/majors/computer-science',
+    );
+    expect(screen.getByRole('link', { name: /إدارة الأعمال/i })).toHaveAttribute(
+      'href',
+      '/majors/business-administration',
+    );
+    expect(screen.getByRole('link', { name: /الذكاء الاصطناعي/i })).toHaveAttribute(
+      'href',
+      '/majors/artificial-intelligence',
+    );
 
-    // All 7 cybersecurity tracks must be rendered
+    // Honest curriculum status badges
+    expect(screen.getByText('خطة مرجعية تجريبية (1)')).toBeInTheDocument();
+    expect(screen.getAllByText('دليل تعريفي — لا توجد خطة جامعية منشورة بعد')).toHaveLength(3);
+
+    // Search filters down to Artificial Intelligence
+    const searchInput = screen.getByLabelText('ابحث في التخصصات');
+    fireEvent.change(searchInput, { target: { value: 'الذكاء' } });
+    expect(screen.getByRole('heading', { name: 'الذكاء الاصطناعي' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'إدارة الأعمال' })).not.toBeInTheDocument();
+
+    // Category filter works after clearing search
+    fireEvent.change(searchInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إدارة الأعمال' }));
+    expect(screen.getByRole('heading', { name: 'إدارة الأعمال' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'علوم الحاسوب' })).not.toBeInTheDocument();
+
+    // Reset button restores all 4
+    fireEvent.click(screen.getByRole('button', { name: 'الكل' }));
+    expect(screen.getByRole('heading', { name: 'علوم الحاسوب' })).toBeInTheDocument();
+
+    // Cybersecurity portal section preserves 7 career tracks & truthful availability
     expect(screen.getByRole('heading', { name: 'اختبار الاختراق' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'أمن الشبكات' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'التحليل الجنائي الرقمي' })).toBeInTheDocument();
@@ -85,18 +179,63 @@ describe('Majors, Dynamic MajorPage & Cybersecurity Portal', () => {
     expect(screen.getByRole('heading', { name: 'أمن السحابة' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'مركز العمليات الأمنية (SOC)' })).toBeInTheDocument();
 
-    // Only network-security-analyst matches live career-paths
     const activeTrackLinks = screen.getAllByRole('link', { name: /استعراض المسار/i });
     expect(activeTrackLinks).toHaveLength(1);
     expect(activeTrackLinks[0]).toHaveAttribute('href', '/career-paths/network-security-analyst');
+    expect(screen.getAllByText('غير متاح في بيانات النظام حاليًا')).toHaveLength(6);
+  });
 
-    // The remaining 6 tracks must honestly indicate they are not available in system data
-    const unavailableBadges = screen.getAllByText('غير متاح في بيانات النظام حاليًا');
-    expect(unavailableBadges).toHaveLength(6);
+  it('shows honest empty catalog state when database has no majors', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
 
+    renderWithQuery(<MajorsPage />);
     expect(
-      screen.getByText(/كتخصص مستقل: غير مضاف في قاعدة البيانات الحالية/i),
+      await screen.findByText(/لا توجد تخصصات مفعلة في قاعدة البيانات حاليًا/i),
     ).toBeInTheDocument();
+  });
+
+  it('renders dedicated pages for computer-science, business-administration, and artificial-intelligence with honest empty courses', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      const matched = FOUR_MAJORS.find((m) => url.endsWith(`/majors/${m.slug}`));
+      if (matched) {
+        return new Response(
+          JSON.stringify({
+            major: matched,
+            reference_plans: [],
+            career_paths: [],
+            featured_courses: [],
+            featured_skills: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    for (const major of FOUR_MAJORS.filter((m) => m.slug !== 'information-technology')) {
+      const { unmount } = renderWithQuery(
+        <Routes>
+          <Route path="/majors/:majorId" element={<MajorPage />} />
+        </Routes>,
+        [`/majors/${major.slug}`],
+      );
+
+      expect(await screen.findByRole('heading', { name: major.name_ar })).toBeInTheDocument();
+      expect(
+        screen.getByText(/دليل تعريفي تعليمي — ليس منهجًا جامعيًا رسميًا/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/لا توجد خطط مرجعية أو مقررات جامعية منشورة لهذا التخصص في قاعدة البيانات بعد/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /الانتقال إلى خدمة تحليل الخطة الدراسية/i }),
+      ).toHaveAttribute('href', `/study-plan?major=${major.id}`);
+
+      unmount();
+    }
   });
 
   it('renders dedicated Cybersecurity portal with 7 interactive paths and honest educational labels', async () => {
@@ -137,7 +276,6 @@ describe('Majors, Dynamic MajorPage & Cybersecurity Portal', () => {
       screen.getByText(/دليل تعريفي تعليمي — الخطة الجامعية الرسمية لم تُضف بعد/i),
     ).toBeInTheDocument();
 
-    // Switch active cybersecurity path to Network Security and verify live link appears
     fireEvent.click(screen.getByRole('button', { name: /أمن الشبكات/i }));
     await waitFor(() => {
       expect(
@@ -152,19 +290,11 @@ describe('Majors, Dynamic MajorPage & Cybersecurity Portal', () => {
       if (url.endsWith('/majors/information-technology')) {
         return new Response(
           JSON.stringify({
-            major: {
-              id: 'm1',
-              slug: 'information-technology',
-              name_ar: 'تقنية المعلومات',
-              name_en: 'Information Technology',
-              description_ar: 'تخصص تقنية المعلومات.',
-              is_demo: true,
-              is_active: true,
-            },
+            major: FOUR_MAJORS[0],
             reference_plans: [
               {
                 id: 'rp1',
-                major_id: 'm1',
+                major_id: 'm-it',
                 university_id: 'u1',
                 plan_scope: 'university_specific',
                 university_name_display: 'جامعة تجريبية',

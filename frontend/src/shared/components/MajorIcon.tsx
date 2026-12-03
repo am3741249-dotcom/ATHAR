@@ -1,5 +1,6 @@
 import {
   BrainCircuit,
+  Briefcase,
   Code2,
   Cpu,
   Database,
@@ -29,6 +30,8 @@ export function MajorIcon({
       return <Database className={className} />;
     case 'it':
       return <Layers className={className} />;
+    case 'business':
+      return <Briefcase className={className} />;
     default:
       return <GraduationCap className={className} />;
   }

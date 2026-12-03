@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
   Briefcase,
   CheckCircle2,
+  Compass,
   ExternalLink,
   FileCheck2,
   FileUp,
   Layers,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ import {
 import { CyberBackdrop } from '../../shared/components/CyberVisuals';
 import { MajorIcon } from '../../shared/components/MajorIcon';
 import { CybersecurityMajorPage } from './CybersecurityMajorPage';
+import { getMajorIntroGuide } from './majorGuides';
 
 interface PlanCourseView {
   id: string;
@@ -178,6 +180,7 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
 
   const { major, reference_plans, career_paths, featured_courses, featured_skills } = data;
   const theme = resolveMajorTheme(major.slug, major.name_en, major.name_ar);
+  const introGuide = getMajorIntroGuide(major.slug);
   const majorSkillIds = new Set(featured_skills.map((s) => s.id));
 
   const majorRubrics = (skillsQuery.data ?? [])
@@ -292,7 +295,49 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
         </div>
       </section>
 
-      {/* B. Academic Study Plan & Reference Plans */}
+      {/* Introductory Educational Guide: What Students Learn & Core Knowledge Areas */}
+      {introGuide && (
+        <section className="rounded-3xl border border-slate-800 bg-athar-navy/60 p-6 md:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-bold text-white">
+                <Compass className="h-5 w-5 text-cyan-300" />
+                <span>ماذا تتعلم في تخصص {major.name_ar}؟</span>
+              </h2>
+              <p className="mt-1 text-xs text-athar-slate">{introGuide.taglineAr}</p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/50 px-3 py-1 text-[11px] text-amber-200">
+              <Sparkles className="h-3.5 w-3.5" />
+              دليل تعريفي تعليمي — ليس منهجًا جامعيًا رسميًا
+            </span>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-slate-800 bg-athar-black/45 p-5 space-y-3 lg:col-span-5">
+              <h3 className="text-sm font-bold text-athar-gold">محاور التعلم الأساسية</h3>
+              <ul className="space-y-2 text-xs leading-relaxed text-slate-300 list-disc list-inside">
+                {introGuide.whatYouLearn.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
+              {introGuide.coreKnowledgeAreas.map((area) => (
+                <div
+                  key={area.title}
+                  className="rounded-2xl border border-slate-800 bg-athar-black/45 p-4 space-y-1.5"
+                >
+                  <h3 className="text-sm font-bold text-cyan-300">{area.title}</h3>
+                  <p className="text-xs leading-relaxed text-slate-300">{area.summary}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* B. Academic Study Plan & Reference Plans (Actual API Data Only) */}
       <section id="study-plan-courses" className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-xl font-bold text-athar-gold">
@@ -316,24 +361,31 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
               </select>
             )}
 
-            <select
-              aria-label="تصفية نوع المتطلب"
-              value={requirementFilter}
-              onChange={(e) => setRequirementFilter(e.target.value)}
-              className="rounded-xl border border-slate-700 bg-athar-navy px-3 py-1.5 text-xs text-white"
-            >
-              <option value="all">جميع المتطلبات</option>
-              <option value="mandatory">إجباري</option>
-              <option value="elective">اختياري</option>
-              <option value="general">متطلب عام</option>
-            </select>
+            {groupedCourses.length > 0 && (
+              <select
+                aria-label="تصفية نوع المتطلب"
+                value={requirementFilter}
+                onChange={(e) => setRequirementFilter(e.target.value)}
+                className="rounded-xl border border-slate-700 bg-athar-navy px-3 py-1.5 text-xs text-white"
+              >
+                <option value="all">جميع المتطلبات</option>
+                <option value="mandatory">إجباري</option>
+                <option value="elective">اختياري</option>
+                <option value="general">متطلب عام</option>
+              </select>
+            )}
           </div>
         </div>
 
         {reference_plans.length === 0 ? (
-          <p className="rounded-xl border border-slate-800 bg-athar-navy/40 p-4 text-sm text-athar-slate">
-            لا توجد خطط مرجعية موثقة ومنشورة لهذا التخصص بعد.
-          </p>
+          <div className="rounded-2xl border border-slate-800 bg-athar-navy/40 p-5 space-y-2 text-sm text-slate-300">
+            <p className="font-semibold text-white">
+              لا توجد خطط مرجعية أو مقررات جامعية منشورة لهذا التخصص في قاعدة البيانات بعد.
+            </p>
+            <p className="text-xs text-athar-slate">
+              حرصًا على الدقة الأكاديمية، لا تعرض المنصة رموز مقررات أو ساعات معتمدة غير موثقة. يمكنك رفع خطتك الجامعية بصيغة PDF لتحليلها مباشرة أو متابعة التخصص بعد اعتماد خطته المرجعية.
+            </p>
+          </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {reference_plans.map((rp) => (
@@ -367,7 +419,7 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
         {/* Courses Grouped by Semester / Academic Level */}
         {planDetailQuery.isLoading ? (
           <div className="h-40 animate-pulse rounded-2xl border border-slate-800 bg-athar-navy/40" />
-        ) : groupedCourses.length === 0 ? (
+        ) : reference_plans.length > 0 && groupedCourses.length === 0 ? (
           <div className="rounded-xl border border-slate-800 bg-athar-navy/40 p-5 text-sm text-athar-slate">
             لا توجد مقررات مطابقة لهذا الفلتر في الخطة الحالية.
           </div>
@@ -421,14 +473,12 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
       </section>
 
       {/* D. Skills */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-bold text-athar-gold">
           <Award className="h-5 w-5" />
-          <span>المهارات التقنية والمهنية المستهدفة ({featured_skills.length})</span>
+          <span>المهارات التقنية والمهنية ({featured_skills.length} مهارة مسجلة في النظام)</span>
         </h2>
-        {featured_skills.length === 0 ? (
-          <p className="text-xs text-athar-slate">لا توجد مهارات مرتبطة بمقررات هذا التخصص بعد.</p>
-        ) : (
+        {featured_skills.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {featured_skills.map((s) => (
               <div key={s.id} className="rounded-xl border border-slate-800 bg-athar-navy/60 p-4 space-y-1">
@@ -439,17 +489,28 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
             ))}
           </div>
         )}
+        {introGuide && (
+          <div className="rounded-2xl border border-slate-800 bg-athar-navy/45 p-5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-cyan-300">مهارات عملية استرشادية في التخصص</h3>
+              <span className="text-[11px] text-amber-200/90">إرشاد تعليمي عام</span>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 text-xs text-slate-300 list-disc list-inside">
+              {introGuide.practicalSkills.map((sk) => (
+                <li key={sk}>{sk}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* E & F. Career Paths & Professional Opportunities */}
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-bold text-athar-gold">
           <Briefcase className="h-5 w-5" />
-          <span>المسارات والفرص المهنية المرتبطة ({career_paths.length})</span>
+          <span>المسارات والفرص المهنية ({career_paths.length} مسار مسجل في النظام)</span>
         </h2>
-        {career_paths.length === 0 ? (
-          <p className="text-xs text-athar-slate">لا توجد مسارات مهنية مرتبطة بهذا التخصص في قاعدة البيانات بعد.</p>
-        ) : (
+        {career_paths.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
             {career_paths.map((cp) => (
               <Link
@@ -459,12 +520,30 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-white group-hover:text-cyan-200">{cp.title_ar}</h3>
-                  <ArrowLeft className="h-4 w-4 text-cyan-300" />
+                  <span className="text-xs text-cyan-300">استعراض المسار ←</span>
                 </div>
                 <p className="text-xs font-mono text-athar-goldSoft mt-0.5">{cp.title_en}</p>
                 <p className="mt-2 text-sm text-slate-300">{cp.description_ar}</p>
               </Link>
             ))}
+          </div>
+        )}
+        {introGuide && (
+          <div className="rounded-2xl border border-slate-800 bg-athar-navy/45 p-5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-emerald-300">مجالات وفرص مهنية مرتبطة بالتخصص</h3>
+              <span className="text-[11px] text-amber-200/90">أدوار مهنية استرشادية</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {introGuide.careerOpportunities.map((role) => (
+                <span
+                  key={role}
+                  className="rounded-lg border border-slate-700 bg-athar-black/50 px-3 py-1.5 text-xs text-slate-200"
+                >
+                  {role}
+                </span>
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -473,15 +552,15 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-bold text-athar-gold">
           <ShieldCheck className="h-5 w-5" />
-          <span>التعلم العملي والمشاريع ومعايير التقييم</span>
+          <span>التعلم العملي والمشاريع المقترحة</span>
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-800 bg-athar-navy/60 p-5 space-y-3">
             <h3 className="text-sm font-bold text-cyan-300">
-              المقررات ذات الساعات العملية والمعملية ({practicalCourses.length})
+              المقررات ذات الساعات العملية في النظام ({practicalCourses.length})
             </h3>
             {practicalCourses.length === 0 ? (
-              <p className="text-xs text-athar-slate">لا توجد مقررات بساعات عملية مسجلة في الخطة.</p>
+              <p className="text-xs text-athar-slate">لا توجد مقررات بساعات عملية مسجلة في الخطة حاليًا.</p>
             ) : (
               <ul className="space-y-2 text-xs text-slate-300">
                 {practicalCourses.map((c) => (
@@ -494,23 +573,35 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
                 ))}
               </ul>
             )}
+
+            {majorRubrics.length > 0 && (
+              <div className="pt-3 border-t border-slate-800 space-y-2">
+                <h4 className="text-xs font-bold text-emerald-300">معايير الإتقان العملي المرتبطة:</h4>
+                <ul className="space-y-2 text-xs text-slate-300">
+                  {majorRubrics.slice(0, 3).map((r) => (
+                    <li key={r.id} className="rounded-lg bg-athar-black/40 p-3 space-y-1">
+                      <div className="font-semibold text-white">{r.title_ar}</div>
+                      <div className="text-athar-goldSoft">الإثبات المطلوب: {r.minimum_passing_evidence}</div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="rounded-2xl border border-slate-800 bg-athar-navy/60 p-5 space-y-3">
-            <h3 className="text-sm font-bold text-emerald-300">
-              معايير تقييم المشاريع والإتقان العملي ({majorRubrics.length})
-            </h3>
-            {majorRubrics.length === 0 ? (
-              <p className="text-xs text-athar-slate">لا توجد معايير تقييم عملية مرتبطة بعد.</p>
-            ) : (
-              <ul className="space-y-2 text-xs text-slate-300">
-                {majorRubrics.slice(0, 4).map((r) => (
-                  <li key={r.id} className="rounded-lg bg-athar-black/40 p-3 space-y-1">
-                    <div className="font-semibold text-white">{r.title_ar}</div>
-                    <div className="text-athar-goldSoft">الإثبات المطلوب: {r.minimum_passing_evidence}</div>
-                  </li>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-emerald-300">مشاريع تطبيقية مقترحة للمحفظة</h3>
+              <span className="text-[11px] text-amber-200/90">أفكار مشاريع استرشادية</span>
+            </div>
+            {introGuide ? (
+              <ul className="space-y-2 text-xs text-slate-300 list-disc list-inside">
+                {introGuide.suggestedProjects.map((proj) => (
+                  <li key={proj}>{proj}</li>
                 ))}
               </ul>
+            ) : (
+              <p className="text-xs text-athar-slate">لا توجد مشاريع مقترحة مسجلة بعد.</p>
             )}
           </div>
         </div>
@@ -554,7 +645,7 @@ function DynamicMajorPortal({ majorId }: { majorId: string }) {
         <div>
           <h2 className="text-lg font-bold text-white">هل لديك خطة دراسية بصيغة PDF؟</h2>
           <p className="mt-1 text-xs md:text-sm text-slate-300">
-            قارن مقرراتك المجتازة بخطة {major.name_ar} المرجعية واكتشف الفجوات النظرية والعملية بدقة.
+            انتقل إلى مساحة تحليل الخطة الدراسية لرفع ملفك، استخراج المقررات، ومقارنتها بالخطط المرجعية لتخصص {major.name_ar}.
           </p>
         </div>
         <Link

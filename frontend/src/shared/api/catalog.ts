@@ -192,6 +192,10 @@ export function fetchReferencePlanDetail(planId: string) {
   return apiFetch<ReferencePlanDetail>(`/reference-plans/${encodeURIComponent(planId)}`);
 }
 
+export function fetchPublishedReferencePlans() {
+  return apiFetch<ReferencePlanSummary[]>('/reference-plans');
+}
+
 export function fetchCareerPaths() {
   return apiFetch<CareerPathSummary[]>('/career-paths');
 }
@@ -228,6 +232,7 @@ export type MajorThemeIconKey =
   | 'ai'
   | 'se'
   | 'is'
+  | 'business'
   | 'default';
 
 export interface MajorTheme {
@@ -304,6 +309,22 @@ export function resolveMajorTheme(slug: string, nameEn = '', nameAr = ''): Major
       accentTextClass: 'text-indigo-300',
       glowClass: 'shadow-[0_0_40px_rgba(99,102,241,0.12)]',
       heroGradientClass: 'from-athar-navy/95 via-athar-deep to-athar-black',
+    };
+  }
+
+  if (
+    haystack.includes('business-administration') ||
+    haystack.includes('business') ||
+    haystack.includes('إدارة الأعمال')
+  ) {
+    return {
+      iconKey: 'business',
+      categoryAr: 'الإدارة والأعمال والتحليل المؤسسي',
+      borderClass: 'border-emerald-400/35 hover:border-emerald-300',
+      badgeClass: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200',
+      accentTextClass: 'text-emerald-300',
+      glowClass: 'shadow-[0_0_40px_rgba(16,185,129,0.12)]',
+      heroGradientClass: 'from-athar-navy/95 via-emerald-950/30 to-athar-black',
     };
   }
 

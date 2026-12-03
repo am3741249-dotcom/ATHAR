@@ -69,8 +69,56 @@ async def create_admin(email: str, full_name: str) -> None:
         print(f"تم إنشاء حساب المدير بنجاح: {admin.email}")
 
 
+CORE_ACADEMIC_MAJORS = [
+    {
+        "slug": "information-technology",
+        "name_ar": "تقنية المعلومات [تخصص البداية - بيانات مرجعية تجريبية]",
+        "name_en": "Information Technology",
+        "normalized_source": "تقنية المعلومات Information Technology IT",
+        "description_ar": (
+            "تخصص تقنية المعلومات يجمع بين البرمجة، الشبكات، قواعد البيانات، أمن المعلومات، "
+            "والحوسبة السحابية. (ملاحظة: الخطة المعروضة هنا بيانات تجريبية مُعلّمة للعرض والتحقق الوظيفي فقط وليست خطة جامعة رسمية)."
+        ),
+        "is_demo": True,
+    },
+    {
+        "slug": "computer-science",
+        "name_ar": "علوم الحاسوب",
+        "name_en": "Computer Science",
+        "normalized_source": "علوم الحاسوب علوم الحاسب Computer Science CS",
+        "description_ar": (
+            "تخصص يركّز على الأسس النظرية والعملية للحوسبة، الخوارزميات، هياكل البيانات، أنظمة التشغيل، "
+            "وهندسة البرمجيات. (ملاحظة: يمكن إضافة الخطط الجامعية الرسمية المعتمدة لهذا التخصص من لوحة الإدارة)."
+        ),
+        "is_demo": False,
+    },
+    {
+        "slug": "business-administration",
+        "name_ar": "إدارة الأعمال",
+        "name_en": "Business Administration",
+        "normalized_source": "إدارة الأعمال Business Administration Management",
+        "description_ar": (
+            "تخصص يؤهل الطلبة في الإدارة الاستراتيجية، تحليل الأعمال، التسويق الرقمي، المحاسبة والتمويل، "
+            "وإدارة العمليات والموارد البشرية. (ملاحظة: يمكن إضافة الخطط الجامعية الرسمية المعتمدة لهذا التخصص من لوحة الإدارة)."
+        ),
+        "is_demo": False,
+    },
+    {
+        "slug": "artificial-intelligence",
+        "name_ar": "الذكاء الاصطناعي",
+        "name_en": "Artificial Intelligence",
+        "normalized_source": "الذكاء الاصطناعي Artificial Intelligence AI Machine Learning",
+        "description_ar": (
+            "تخصص يركّز على تعلم الآلة، الشبكات العصبية العميقة، معالجة اللغات الطبيعية، الرؤية الحاسوبية، "
+            "وعلم البيانات وأخلاقيات الذكاء الاصطناعي. (ملاحظة: يمكن إضافة الخطط الجامعية الرسمية المعتمدة لهذا التخصص من لوحة الإدارة)."
+        ),
+        "is_demo": False,
+    },
+]
+
+
 async def seed_demo() -> None:
-    """Seed clearly-labeled demo dataset for Information Technology (NOT real university data)."""
+    """Idempotently ensure the 4 core academic majors exist and seed IT demo curriculum data."""
     async with AsyncSessionLocal() as db:
         admin = (
             await db.execute(select(User).where(User.role == "admin").limit(1))
@@ -80,37 +128,62 @@ async def seed_demo() -> None:
                 "يجب إنشاء حساب مدير أولاً عبر: python -m app.cli create-admin --email ... --name ..."
             )
 
-        existing_major = (
-            await db.execute(select(Major).where(Major.slug == "information-technology"))
+        majors_by_slug: dict[str, Major] = {}
+        created_majors: list[str] = []
+        existing_majors: list[str] = []
+
+        for spec in CORE_ACADEMIC_MAJORS:
+            existing = (
+                await db.execute(select(Major).where(Major.slug == spec["slug"]))
+            ).scalar_one_or_none()
+            if existing:
+                majors_by_slug[spec["slug"]] = existing
+                existing_majors.append(spec["slug"])
+            else:
+                new_major = Major(
+                    slug=spec["slug"],
+                    name_ar=spec["name_ar"],
+                    name_en=spec["name_en"],
+                    normalized_name=normalize_text(spec["normalized_source"]),
+                    description_ar=spec["description_ar"],
+                    is_demo=bool(spec["is_demo"]),
+                    is_active=True,
+                )
+                db.add(new_major)
+                await db.flush()
+                majors_by_slug[spec["slug"]] = new_major
+                created_majors.append(spec["slug"])
+
+        major = majors_by_slug["information-technology"]
+        existing_it_plan = (
+            await db.execute(
+                select(ReferencePlan).where(ReferencePlan.major_id == major.id).limit(1)
+            )
         ).scalar_one_or_none()
-        if existing_major:
-            print("البيانات التجريبية لتخصص تقنية المعلومات موجودة مسبقًا.")
+
+        if existing_it_plan:
+            await db.commit()
+            print(
+                f"تم التحقق من التخصصات الأربعة بنجاح. مضاف حديثًا: {created_majors or 'لا يوجد'} | موجود مسبقًا: {existing_majors}"
+            )
             return
 
-        univ = University(
-            code="DEMO-UNIV",
-            name_ar="جامعة نموذجية تجريبية [بيانات تجريبية للعرض فقط]",
-            name_en="Demo University [NON-OFFICIAL DEMO DATA]",
-            normalized_name=normalize_text("جامعة نموذجية تجريبية Demo University"),
-            country="SA",
-            official_website="https://example.edu.invalid",
-            is_demo=True,
-            is_active=True,
-        )
-        major = Major(
-            slug="information-technology",
-            name_ar="تقنية المعلومات [تخصص البداية - بيانات مرجعية تجريبية]",
-            name_en="Information Technology",
-            normalized_name=normalize_text("تقنية المعلومات Information Technology IT"),
-            description_ar=(
-                "تخصص تقنية المعلومات يجمع بين البرمجة، الشبكات، قواعد البيانات، أمن المعلومات، "
-                "والحوسبة السحابية. (ملاحظة: الخطة المعروضة هنا بيانات تجريبية مُعلّمة للعرض والتحقق الوظيفي فقط وليست خطة جامعة رسمية)."
-            ),
-            is_demo=True,
-            is_active=True,
-        )
-        db.add_all([univ, major])
-        await db.flush()
+        univ = (
+            await db.execute(select(University).where(University.code == "DEMO-UNIV"))
+        ).scalar_one_or_none()
+        if not univ:
+            univ = University(
+                code="DEMO-UNIV",
+                name_ar="جامعة نموذجية تجريبية [بيانات تجريبية للعرض فقط]",
+                name_en="Demo University [NON-OFFICIAL DEMO DATA]",
+                normalized_name=normalize_text("جامعة نموذجية تجريبية Demo University"),
+                country="SA",
+                official_website="https://example.edu.invalid",
+                is_demo=True,
+                is_active=True,
+            )
+            db.add(univ)
+            await db.flush()
 
         ref_plan = ReferencePlan(
             major_id=major.id,
