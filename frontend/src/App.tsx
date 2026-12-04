@@ -3,6 +3,7 @@ import { Compass, FileCheck2, ShieldCheck, Sparkles, UploadCloud } from 'lucide-
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './app/Layout';
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
+import { AIAssistantPage } from './features/ai-assistant/AIAssistantPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { LoginPage, RegisterPage } from './features/auth/AuthPages';
 import { CareerPathDetailPage, CareerPathsListPage } from './features/career-paths/CareerPathsPage';
@@ -164,6 +165,14 @@ export function AppRoutes() {
           element={
             <RequireRole role="student">
               <PlanWorkspacePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/ai-assistant"
+          element={
+            <RequireRole role="student">
+              <AIAssistantPage />
             </RequireRole>
           }
         />

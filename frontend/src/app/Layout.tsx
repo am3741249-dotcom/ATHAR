@@ -71,6 +71,9 @@ export function Layout() {
                 <NavLink to="/study-plan" className={navClass}>
                   خطتي الدراسية
                 </NavLink>
+                <NavLink to="/ai-assistant" className={navClass}>
+                  اسأل أثَر AI
+                </NavLink>
                 <NavLink to="/reports" className={navClass}>
                   تقاريري
                 </NavLink>
@@ -163,6 +166,9 @@ export function Layout() {
                 <>
                   <NavLink to="/study-plan" onClick={() => setMenuOpen(false)} className={navClass}>
                     خطتي الدراسية
+                  </NavLink>
+                  <NavLink to="/ai-assistant" onClick={() => setMenuOpen(false)} className={navClass}>
+                    اسأل أثَر AI
                   </NavLink>
                   <NavLink to="/reports" onClick={() => setMenuOpen(false)} className={navClass}>
                     تقاريري

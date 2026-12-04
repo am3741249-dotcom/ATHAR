@@ -141,6 +141,52 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
     max_pdf_pages: int = 40
 
+    # AI Advisor configuration (disabled by default until explicitly enabled & configured)
+    ai_enabled: bool = False
+    ai_provider: Literal["gemini", "openai"] = "gemini"
+    ai_model: str = ""
+    gemini_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GEMINI_API_KEY", "ATHAR_GEMINI_API_KEY", "gemini_api_key"),
+        repr=False,
+    )
+    openai_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPENAI_API_KEY", "ATHAR_OPENAI_API_KEY", "openai_api_key"),
+        repr=False,
+    )
+    ai_timeout_seconds: float = 25.0
+    ai_max_retries: int = 2
+    ai_max_input_chars: int = 2000
+    ai_max_history_messages: int = 10
+    ai_max_output_tokens: int = 1200
+    ai_rate_limit_per_minute: int = 10
+    ai_daily_limit_per_user: int = 50
+
+    @field_validator("ai_provider", mode="before")
+    @classmethod
+    def _normalize_ai_provider(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+    @property
+    def effective_ai_model(self) -> str:
+        configured = self.ai_model.strip()
+        if configured:
+            return configured
+        return "gemini-3.5-flash-lite" if self.ai_provider == "gemini" else "gpt-4o-mini"
+
+    @property
+    def active_ai_api_key(self) -> str | None:
+        raw = self.gemini_api_key if self.ai_provider == "gemini" else self.openai_api_key
+        cleaned = raw.strip() if raw else ""
+        return cleaned or None
+
+    @property
+    def ai_is_configured(self) -> bool:
+        return bool(self.ai_enabled and self.active_ai_api_key)
+
     @property
     def storage_path(self) -> Path:
         return Path(self.storage_local_dir).resolve()

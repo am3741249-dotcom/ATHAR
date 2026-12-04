@@ -62,11 +62,14 @@ describe('ATHAR MVP Frontend Shell & Routes', () => {
     expect(screen.getByRole('heading', { name: /مسارات الأمن السيبراني التخصصية/i })).toBeInTheDocument();
   });
 
-  it('redirects unauthenticated users from protected /dashboard and /study-plan to /login', async () => {
+  it('redirects unauthenticated users from protected /dashboard, /study-plan, and /ai-assistant to /login', async () => {
     renderWithRouter('/dashboard');
     expect(await screen.findByRole('heading', { name: /تسجيل الدخول/i })).toBeInTheDocument();
 
     renderWithRouter('/study-plan');
+    expect(await screen.findAllByRole('heading', { name: /تسجيل الدخول/i })).not.toHaveLength(0);
+
+    renderWithRouter('/ai-assistant');
     expect(await screen.findAllByRole('heading', { name: /تسجيل الدخول/i })).not.toHaveLength(0);
   });
 

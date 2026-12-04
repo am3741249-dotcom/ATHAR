@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  Bot,
   Briefcase,
   Compass,
   ExternalLink,
@@ -128,6 +129,13 @@ export function DashboardPage() {
               >
                 <FileUp className="h-4 w-4" />
                 <span>تحليل خطتي الدراسية</span>
+              </Link>
+              <Link
+                to="/ai-assistant"
+                className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/50 bg-gradient-to-l from-cyan-500/20 to-blue-500/20 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300"
+              >
+                <Bot className="h-4 w-4 text-cyan-300" />
+                <span>اسأل أثَر AI</span>
               </Link>
             </div>
           </div>
@@ -395,6 +403,15 @@ export function DashboardPage() {
             <UserCheck className="h-5 w-5 text-athar-goldSoft" />
             <h3 className="mt-3 text-sm font-bold text-white">حسابي</h3>
             <p className="mt-1 text-xs text-slate-300">الملف الأكاديمي، التقارير، وإدارة الجلسة.</p>
+          </Link>
+
+          <Link
+            to="/ai-assistant"
+            className="rounded-2xl border border-cyan-400/40 bg-gradient-to-b from-cyan-950/35 to-athar-navy/80 p-4 transition hover:border-cyan-300"
+          >
+            <Bot className="h-5 w-5 text-cyan-300" />
+            <h3 className="mt-3 text-sm font-bold text-white">اسأل أثَر AI</h3>
+            <p className="mt-1 text-xs text-slate-300">مستشارك الأكاديمي والمهني المخصص.</p>
           </Link>
         </div>
       </section>

@@ -36,6 +36,10 @@
 | `ATHAR_COOKIE_SECURE` | `true` | إلزامي مع HTTPS ومع `SameSite=none` |
 | `ATHAR_COOKIE_SAMESITE` | `none` | مطلوب عندما يكون Frontend وBackend على نطاقين مختلفين (`*.onrender.com`) حتى تعمل كوكيز `refresh` و`csrf` |
 | `ATHAR_STORAGE_LOCAL_DIR` | `/var/data/athar_uploads` | مسار Persistent Disk (راجع القسم 4 أدناه) |
+| `ATHAR_AI_ENABLED` | `true` | لتفعيل مساعد أثَر الذكي عبر الخادم الخلفي فقط |
+| `ATHAR_AI_PROVIDER` | `gemini` أو `openai` | يحدد مزود النموذج اللغوي |
+| `ATHAR_AI_MODEL` | `gemini-3.5-flash-lite` أو `gpt-4o-mini` | اسم النموذج المدعوم لدى المزود المختار |
+| `GEMINI_API_KEY` أو `OPENAI_API_KEY` | مفتاح سري على الخادم فقط | يُضاف مفتاح المزود المختار فقط في Render Environment (لا يُضاف في Frontend/Vite أبدًا) |
 
 ### بذر البيانات المرجعية وإنشاء حساب المدير (Admin)
 بعد أول تشغيل وتنفيذ `alembic upgrade head`، يمكن من Render Shell داخل مجلد `backend`:

@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.exceptions import athar_http_exception_handler
 from app.db.session import engine, get_db
 from app.modules.admin.router import router as admin_router
+from app.modules.ai.router import router as ai_router
 from app.modules.analysis.router import router as analysis_router
 from app.modules.auth.router import router as auth_router
 from app.modules.catalog.router import router as catalog_router
@@ -51,6 +52,7 @@ app.include_router(plans_router, prefix=settings.api_v1_prefix)
 app.include_router(mastery_router, prefix=settings.api_v1_prefix)
 app.include_router(analysis_router, prefix=settings.api_v1_prefix)
 app.include_router(admin_router, prefix=settings.api_v1_prefix)
+app.include_router(ai_router, prefix=settings.api_v1_prefix)
 
 
 @app.get(f"{settings.api_v1_prefix}/health", tags=["health"])
